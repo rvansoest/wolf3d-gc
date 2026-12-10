@@ -11,6 +11,7 @@ A GameCube port of [Intenseflow](https://github.com/fabiangreffrath/intenseflow)
 - Weapon selection on the D-pad, a quick knife button and **controller rumble** when you fire or get hit.
 - **High resolution** 640x400 (original: 320x200), running at 60 fps.
 - Video options: smooth scaling, scanlines, CRT look, crosshair, FPS counter.
+- **240p output** for CRTs (new, not yet tested on a CRT).
 - Big-endian support for the data files, savegames and settings kept on the SD card.
 
 ## Install
@@ -44,7 +45,19 @@ Menus: A select / yes, B back / no. Text entry: D-pad picks letters, A confirm, 
 
 ## Options (menu "Control")
 Twin Stick Controls, Turn Speed, Always Run, Crosshair, High Res (takes effect after a restart), Smooth Scaling,
-Scanlines, CRT Look, Rumble, Show FPS.
+Scanlines, CRT Look, Rumble, Show FPS, Video.
+
+### Video: 480i / 240p
+Press A on **Video** to cycle; the picture switches at once.
+
+| Setting | Picture |
+|---|---|
+| `480i` | default |
+| `240p` | fills the 4:3 screen; the 200 game lines are stretched to 240, so some are doubled |
+| `240p 1:1` | one scanline per game line, with black bars above and below (picture looks a bit flatter) |
+
+In 240p the Scanlines option does nothing (the CRT draws its own), and High Res loses its extra vertical detail.
+No picture after switching? Delete `gc.cfg` in the game folder to get 480i back.
 
 ## Notes
 - Savegames from the PC version cannot be used (different byte order).

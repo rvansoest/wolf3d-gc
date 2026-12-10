@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "gc_exit.h"
 #include <SDL.h>
 #include "gc_video.h"
 #include "gc_settings.h"
@@ -43,6 +44,7 @@ static bool enter_game_dir(void)
 
 int main(void)
 {
+	gc_exit_install();
 	static const char *args[] = { "wolf3d", "--configdir", game_path, "--res", "320", "200",
 	                              /* digitized sounds are converted up front: 44.1 kHz does not fit in 24 MB */
 	                              "--samplerate", "22050", NULL };

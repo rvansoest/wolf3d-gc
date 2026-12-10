@@ -44,11 +44,11 @@
 #define CTL_Y   86
 #define CTL_W   284
 #define CTL_H   (60+3*13) // [FG] toggle always run
-#ifdef GAMECUBE_PORT    // ten lines of GameCube options
+#ifdef GAMECUBE_PORT    // eleven lines of GameCube options
 #undef CTL_Y
 #undef CTL_H
-#define CTL_Y   60
-#define CTL_H   (10*13+8)
+#define CTL_Y   52
+#define CTL_H   (11*13+8)
 #endif
 
 #define LSM_X   85

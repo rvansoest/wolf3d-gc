@@ -97,7 +97,8 @@ CP_itemtype CtlMenu[] = {
     {1, "Scanlines", 0},
     {1, "CRT Look", 0},
     {1, "Rumble", 0},
-    {1, "Show FPS", 0}
+    {1, "Show FPS", 0},
+    {1, "Video", 0}
 };
 #else
 CP_itemtype CtlMenu[] = {
@@ -1783,6 +1784,7 @@ CP_Control (int)
                 case 7: gc_settings.crt ^= 1; break;
                 case 8: gc_settings.rumble ^= 1; break;
                 case 9: gc_settings.showfps ^= 1; break;
+                case 10: gc_settings.video = (gc_settings.video + 1) % GC_VIDEO_MODES; break;
             }
             if (choice >= 0)
             {
@@ -2073,6 +2075,8 @@ DrawCtlScreen (void)
         SETFONTCOLOR (TEXTCOLOR, BKGDCOLOR);
 
         snprintf (CtlMenu[1].string, sizeof (CtlMenu[1].string), "Turn Speed: %d", gc_settings.turnspeed);
+        static const char *const video[GC_VIDEO_MODES] = { "480i", "240p", "240p 1:1" };
+        snprintf (CtlMenu[10].string, sizeof (CtlMenu[10].string), "Video: %s", video[gc_settings.video]);
         if (CtlItems.curpos < 0)
             CtlItems.curpos = 0;
         DrawMenu (&CtlItems, CtlMenu);

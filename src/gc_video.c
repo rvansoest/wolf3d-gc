@@ -15,6 +15,7 @@ static GXRModeObj *rmode;
 static u32 *xfb[2];
 static int back = 1, presented;
 static u32 flip_retrace;
+static int video_mode = GC_480I; /* what VI is set to now */
 
 uint32_t gc_present_us;
 volatile uint32_t gc_sound_us;
@@ -22,6 +23,33 @@ volatile uint32_t gc_sound_us;
 uint32_t GC_Micros(void)
 {
 	return (uint32_t)ticks_to_microsecs(gettime());
+}
+
+static GXRModeObj *mode_for(int mode)
+{
+	u32 tv = VIDEO_GetCurrentTvMode();
+	const int hz50 = tv == VI_PAL || tv == VI_EURGB60;
+	if (mode == GC_480I)
+		return hz50 ? &TVEurgb60Hz480IntDf : &TVNtsc480IntDf;
+	return hz50 ? &TVEurgb60Hz240Ds : &TVNtsc240Ds;
+}
+
+/* Both buffers are cleared: the black bars of the 1:1 mode are never written again. They were
+ * allocated for 480 lines, the 240p modes use the first half. */
+static void set_video_mode(int mode)
+{
+	VIDEO_SetBlack(true);
+	VIDEO_Flush();
+	VIDEO_WaitVSync();
+	rmode = mode_for(mode);
+	for (int i = 0; i < 2; i++)
+		VIDEO_ClearFrameBuffer(rmode, xfb[i], COLOR_BLACK);
+	VIDEO_Configure(rmode);
+	VIDEO_SetBlack(false);
+	VIDEO_Flush();
+	VIDEO_WaitVSync();
+	VIDEO_WaitVSync();
+	video_mode = mode;
 }
 
 static void console(void)
@@ -36,8 +64,7 @@ static void console(void)
 void GC_VideoInit(void)
 {
 	VIDEO_Init();
-	u32 tv = VIDEO_GetCurrentTvMode();
-	rmode = (tv == VI_PAL || tv == VI_EURGB60) ? &TVEurgb60Hz480IntDf : &TVNtsc480IntDf;
+	rmode = mode_for(GC_480I);
 	VIDEO_Configure(rmode);
 	for (int i = 0; i < 2; i++) {
 		xfb[i] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
@@ -219,6 +246,12 @@ static void present(const source_t *s)
 	while (VIDEO_GetRetraceCount() == flip_retrace)
 		VIDEO_WaitVSync();
 
+	if (video_mode != gc_settings.video)
+		set_video_mode(gc_settings.video);
+	const int progressive = video_mode != GC_480I;
+	const int lines = video_mode == GC_240P_1TO1 ? 200 : rmode->xfbHeight;
+	const int top = (rmode->xfbHeight - lines) / 2;
+
 	const uint32_t start = GC_Micros();
 	u32 *fb = (u32 *)MEM_K1_TO_K0(xfb[back]);
 
@@ -229,11 +262,16 @@ static void present(const source_t *s)
 			make_row(next, s, y + 1);
 		else
 			memcpy(next, cur, sizeof(rows[0]));
-		/* 200 or 400 rows -> 480 lines: the 4:3 picture of a VGA monitor */
-		int first = y * 480 / height, last = (y + 1) * 480 / height;
+		/* 200 or 400 rows -> 480 or 240 lines: the 4:3 picture of a VGA monitor. In 1:1 mode 200 lines. */
+		int first = top + y * lines / height, last = top + (y + 1) * lines / height;
+		/* more rows than lines (high resolution in 240p): mix this row into the next one */
+		if (first == last && y < height - 1)
+			for (int x = 0; x < ROW_WORDS; x++)
+				next[x] = average(cur[x], next[x]);
 		for (int l = first; l < last; l++) {
 			/* scanlines follow the output line (2 of every 4), so both fields show the same */
-			int dim = (gc_settings.scanlines || gc_settings.crt) && (l & 2);
+			/* in 240p the CRT draws real scanlines itself */
+			int dim = !progressive && (gc_settings.scanlines || gc_settings.crt) && (l & 2);
 			int blend = gc_settings.smooth && !gc_settings.crt && l == last - 1 && (!hires || last - first > 1);
 			const u32 *out = cur;
 			if (dim || blend) {
@@ -288,6 +326,8 @@ void GC_Fatal(const char *msg)
 {
 	for (int i = 0; i < PAD_CHANMAX; i++)
 		PAD_ControlMotor(i, PAD_MOTOR_STOP);
+	if (video_mode != GC_480I)
+		set_video_mode(GC_480I);
 	VIDEO_ClearFrameBuffer(rmode, xfb[0], COLOR_BLACK);
 	console();
 	presented = 0;

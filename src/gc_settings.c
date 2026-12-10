@@ -5,7 +5,7 @@
 #define FILENAME "gc.cfg"
 #define MAGIC    "WGC1"
 
-gc_settings_t gc_settings = { 1, 3, 0, 0, 0, 1, 0, 0 };
+gc_settings_t gc_settings = { 1, 3, 0, 0, 0, 1, 0, 0, GC_480I };
 
 void GC_SettingsLoad(void)
 {
@@ -19,6 +19,8 @@ void GC_SettingsLoad(void)
 	{
 		s.modern = !!s.modern, s.smooth = !!s.smooth, s.scanlines = !!s.scanlines, s.crt = !!s.crt;
 		s.rumble = !!s.rumble, s.hires = !!s.hires, s.showfps = !!s.showfps;
+		if (s.video >= GC_VIDEO_MODES)
+			s.video = GC_480I;
 		gc_settings = s;
 	}
 	fclose(f);
